@@ -4,7 +4,7 @@ import {Modal} from "react-bootstrap";
 import {addTicketGroup} from "../../../services/firebase/dbFunction";
 
 const CheckoutModal = (props) => {
-
+console.log(props)
     const onCreateOrder = (data, actions) => {
         return actions.order.create({
             purchase_units: [

@@ -6,7 +6,7 @@ import { Accordion } from 'react-bootstrap';
 import {getDocumentsFromFirebase} from "../../services/firebase/dbFunction.ts";
 import { Button } from 'react-bootstrap';
 import { utils, writeFile } from 'xlsx';
-
+import Badge from 'react-bootstrap/Badge';
 // Calculate the total number of tickets sold
 
 
@@ -143,7 +143,6 @@ useEffect(() => {
                                 <Card.Footer className="text-muted">Total Tickets Sold: {kayceeTotalTicketsSold} Total Sales: ${kayceeTotalTicketCost}</Card.Footer>
                             </Card.Body>
                             {Object.entries(ticketsData).map((group, index) => {
-                                console.log(group[1].ticketInfo.venue)
                                 if (group[1].ticketInfo.venue === "The Invasion Bar and Restaurant - Kaycee, WY")
                                     return (
                                         <Card key={`accord-${index}`} style={{width: '400px'}}>
@@ -189,7 +188,6 @@ useEffect(() => {
                                         <Card.Footer className="text-muted">Total Tickets Sold: {gruner2TotalTicketsSold} Total Sales: ${gruner2TotalTicketCost}</Card.Footer>
                                     </Card.Body>
                                     {Object.entries(ticketsData).map((group, index) => {
-                                        console.log(group[1].ticketInfo.venue)
                                         if (group[1].ticketInfo.venue === "Gruner Brothers Brewing - May 18th")
                                             return (
                                                 <Card key={`accord-${index}`} style={{width: '400px'}}>
@@ -197,24 +195,19 @@ useEffect(() => {
                                                     <Card.Title>Number of Tickets: {group[1].ticketInfo.numberOfTickets}</Card.Title>
                                                     <Card.Title>Total Cost: {group[1].ticketInfo.totalCost}</Card.Title>
                                                     <Card.Body>
-                                                        {/*<Card.Title>Guests:</Card.Title>*/}
-                                                        {/*<Card.Title> {Object.entries(group[1].ticketInfo.ticketHolderNames).map((name, guestIndex) =>*/}
-                                                        {/*{ return (*/}
+                                                        <Card.Title>Guests:</Card.Title>
+                                                        <Card.Title>{Object.entries(group[1].ticketInfo.ticketObj).map((ticket, guestIndex) => {
 
-                                                        {/*    <p key={guestIndex}>{guestIndex +1}: {name[1]}</p>*/}
-                                                        {/*)*/}
-                                                        {/*})}</Card.Title>*/}
-                                                        {/*<Card.Title>{(() => {*/}
-                                                        {/*    const glutenFreeCount = Object.values(group[1].ticketInfo.mealOptions)*/}
-                                                        {/*        .filter(mealOption => mealOption).length;*/}
-                                                        {/*    if (glutenFreeCount > 0) {*/}
-                                                        {/*        return (*/}
-                                                        {/*            <>*/}
-                                                        {/*                Gluten free: {glutenFreeCount}*/}
-                                                        {/*            </>*/}
-                                                        {/*        )*/}
-                                                        {/*    }*/}
-                                                        {/*})()}</Card.Title>*/}
+                                                            console.log(ticket)
+                                                            return (
+                                                                <p key={guestIndex}>{ticket[1].name} {ticket[1].gf && (
+                                                                     <Badge bg="primary">Gluten Free</Badge>
+                                                                )} {ticket[1].vegan &&  (
+                                                                     <Badge bg="success">Vegan</Badge>
+                                                                )} </p>
+                                                            )
+                                                        })}</Card.Title>
+
                                                     </Card.Body>
 
                                                 </Card>

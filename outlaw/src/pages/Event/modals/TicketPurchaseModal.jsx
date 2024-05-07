@@ -137,6 +137,18 @@ function TicketPurchaseModal({
                                                         // } else {setGlutenFree(glutenFree)}
                                                     }}
                                                 />
+                                                <Form.Check
+                                                    type="checkbox"
+                                                    id={`custom-checkbox-${i}`}
+                                                    label={`Vegan?`}
+                                                    onChange={(e) => {
+                                                        if (e.target.checked) {
+                                                            ticketObj[i] = {...ticketObj[i], vegan : e.target.checked};
+                                                            setTicketObj(ticketObj)
+                                                        }
+                                                        // } else {setGlutenFree(glutenFree)}
+                                                    }}
+                                                />
                                             </Form.Group>
                                         </React.Fragment>
                                         </div>

@@ -24,6 +24,7 @@ function CalendarComponent() {
     const [mealOptions, setMealOptions] = useState('');
     const [specialInstructions, setSpecialInstructions] = useState('');
     const [glutenFree, setGlutenFree] = useState(0);
+    const [vegan, setVegan] = useState(0);
     const [totalCost, setTotalCost] = useState("0")
     const [ticketObj, setTicketObj] = useState({})
 
@@ -138,7 +139,7 @@ function CalendarComponent() {
                         {/*<h1 className="text-center py-3 ">Calendar</h1>*/}
                         {/*<h3 className="text-center py-3 ">Select a date to view location, menu, and purchase*/}
                         {/*    tickets: </h3>*/}
-                        <h2 className="text-center py-3 ">Next performance April 26th in Kaycee, WY!  </h2>
+                        <h2 className="text-center py-3 ">Next performance May 18th at Gruner Brothers Brewing!  </h2>
                         {/*<h4 className="text-center py-3 ">Keep an eye out for upcoming performances!</h4>*/}
                     </div>
                     <div className="text-center py-3">
@@ -202,6 +203,8 @@ function CalendarComponent() {
                                 setSpecialInstructions={setSpecialInstructions}
                                 glutenFree={glutenFree}
                                 setGlutenFree={setGlutenFree}
+                                vegan={vegan}
+                                setVegan={setVegan}
                                 ticketCost={highlightDates[info].cost}
                                 totalCost={totalCost}
                                 setTotalCost={setTotalCost}
