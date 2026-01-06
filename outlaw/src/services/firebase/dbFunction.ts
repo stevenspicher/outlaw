@@ -4,7 +4,7 @@ import {db} from "./firebase";
 
 export const addTicketGroup = async ( ticketObject: any)  => {
     try {
-        const collectionRef = collection(db, "cafeNoir");
+        const collectionRef = collection(db, "mollyHoward");
         addDoc(collectionRef, ticketObject).then((doc) => {
             return doc.id
         });
@@ -26,7 +26,7 @@ export const addTicketGroup = async ( ticketObject: any)  => {
 
 export const getDocumentsFromFirebase = async () => {
 let results : any = [];
-       const collectionRef = collection(db, "cafeNoir");
+       const collectionRef = collection(db, "mollyHoward");
         const documentQuery = query(collectionRef)
         const querySnapshot = await getDocs(documentQuery)
         if (!querySnapshot.empty) {

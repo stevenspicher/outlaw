@@ -1,6 +1,6 @@
 import React, { Component } from 'react';
 import outlawLogo from '../../../assets/Outlaw_logo.png';
-import poster from '../../../assets/cafe_noir_poster.png';
+import poster from '../../../assets/molly_howard_poster.jpeg';
 import "../../css/Banner.css"
 
 class Banner extends Component {

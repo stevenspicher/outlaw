@@ -79,17 +79,19 @@ function TicketPurchaseModal({
                     <Modal.Body>
                         <Form onSubmit={onSubmit}>
                             <Form.Group className="mb-3">
-                                <Form.Label>Number of Tickets (@
-                                    {new Intl.NumberFormat('en-US', {
-                                            style: 'currency',
-                                            currency: 'USD'
-                                        }
-                                    ).format(Number(ticketCost))})
-                                </Form.Label>
-                                <Form.Control type="number" value={numberOfTickets} onChange={(e) => {
-                                    if (e.target.value > 0) {
-                                        setNumberOfTickets(e.target.value);
-                                        setTotalCost((e.target.value * ticketCost).toString());
+                                <Form.Label>Number of Tickets (1 ticket: $45, 2 tickets: $80)</Form.Label>
+                                <Form.Control type="text" value={numberOfTickets} onChange={(e) => {
+                                    const value = e.target.value;
+                                    setNumberOfTickets(value);
+
+                                    const quantity = parseInt(value);
+                                    if (quantity > 0) {
+                                        const pairs = Math.floor(quantity / 2);
+                                        const hasOddTicket = quantity % 2 === 1;
+                                        const total = (pairs * 80) + (hasOddTicket ? 45 : 0);
+                                        setTotalCost(total.toString());
+                                    } else {
+                                        setTotalCost("0");
                                     }
                                 }} required/>
                             </Form.Group>

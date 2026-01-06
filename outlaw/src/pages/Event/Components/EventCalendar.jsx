@@ -7,6 +7,7 @@ import Stack from "react-bootstrap/Stack";
 import EventDetailModal from '../modals/EventDetailModal.jsx'; // import EventDetailModal here
 import TicketPurchaseModal from '../modals/TicketPurchaseModal';
 import grunerLogo from '../../../assets/grunerBrosLogo_small.png';
+import csbLogo from '../../../assets/csb_logo.jpg';
 import threeCrownsLogo from '../../../assets/refinery.png'
 import invasionLogo from '../../../assets/invasionBar.png'
 
@@ -31,46 +32,64 @@ function CalendarComponent() {
 
     // Array of dates you want to highlight and make clickable
     const highlightDates = [
+        // {
+        //     date: new Date(2024, 3, 6),
+        //     venue: "Gruner Brothers Brewing - April 6th",
+        //     website: "https://grunerbrewing.com/",
+        //     logo: grunerLogo,
+        //     menu: "Spring Salad, " +
+        //         "\n" +
+        //         "Marry Me Chicken (grilled chicken in thyme & sundried tomato cream sauce over angel hair pasta,\n" +
+        //         "Gluten-Free option available), " +
+        //         "\n" +
+        //         "Cheesecake",
+        //     cost: "57",
+        //     color: "blue",
+        //     showOptions: false,
+        //     optionsList: [{value: 1, label:"Gluten Free"}],
+        //     showCheckout: false
+        // },
+        // {
+        //     date: new Date(2024, 3, 26),
+        //     venue: "The Invasion Bar and Restaurant - Kaycee, WY",
+        //     website: "https://www.invasionbar.com/",
+        //     logo: invasionLogo,
+        //     menu: "Salad, Lasagna, Dessert, Drink",
+        //     cost: "57",
+        //     color: "red",
+        //     showOptions: false,
+        //     showCheckout: true
+        // },
+        // {
+        //     date: new Date(2024, 4, 18),
+        //     venue: "Gruner Brothers Brewing - May 18th",
+        //     logo: grunerLogo,
+        //     website: "https://grunerbrewing.com/",
+        //     menu: "Gumbo or Muffaleta, Jambalaya, Beignets",
+        //     cost: "57",
+        //     color: "yellow",
+        //     showOptions: true,
+        //     optionsList: [],
+        //     showCheckout: true
+        //
+        // },
         {
-            date: new Date(2024, 3, 6),
-            venue: "Gruner Brothers Brewing - April 6th",
-            website: "https://grunerbrewing.com/",
-            logo: grunerLogo,
-            menu: "Spring Salad, " +
+            date: new Date(2026, 0, 30),
+            venue: "Cowboy State Brewing",
+            website: "https://www.facebook.com/CSBwyo/about",
+            logo: csbLogo,
+            menu: "Buffet Pizza and Subs, " +
                 "\n" +
-                "Marry Me Chicken (grilled chicken in thyme & sundried tomato cream sauce over angel hair pasta,\n" +
-                "Gluten-Free option available), " +
+                "Dessert " +
                 "\n" +
-                "Cheesecake",
-            cost: "57",
+                "and a drink - 316 W. Birch St. Glenrock, WY",
+            cost: "45",
             color: "blue",
             showOptions: false,
-            optionsList: [{value: 1, label:"Gluten Free"}],
-            showCheckout: false
-        },
-        {
-            date: new Date(2024, 3, 26),
-            venue: "The Invasion Bar and Restaurant - Kaycee, WY",
-            website: "https://www.invasionbar.com/",
-            logo: invasionLogo,
-            menu: "Salad, Lasagna, Dessert, Drink",
-            cost: "57",
-            color: "red",
-            showOptions: false,
+            optionsList: [
+                // {value: 1, label:"Gluten Free"}
+            ],
             showCheckout: true
-        },
-        {
-            date: new Date(2024, 4, 18),
-            venue: "Gruner Brothers Brewing - May 18th",
-            logo: grunerLogo,
-            website: "https://grunerbrewing.com/",
-            menu: "Gumbo or Muffaleta, Jambalaya, Beignets",
-            cost: "57",
-            color: "yellow",
-            showOptions: true,
-            optionsList: [],
-            showCheckout: true
-
         }
     ];
 
@@ -139,7 +158,7 @@ function CalendarComponent() {
                         {/*<h1 className="text-center py-3 ">Calendar</h1>*/}
                         {/*<h3 className="text-center py-3 ">Select a date to view location, menu, and purchase*/}
                         {/*    tickets: </h3>*/}
-                        <h2 className="text-center py-3 ">Next performance May 18th at Gruner Brothers Brewing!  </h2>
+                        <h2 className="text-center py-3 ">Next performance Jan 30th at Cowboy State Brewing!  </h2>
                         {/*<h4 className="text-center py-3 ">Keep an eye out for upcoming performances!</h4>*/}
                     </div>
                     <div className="text-center py-3">
@@ -147,8 +166,8 @@ function CalendarComponent() {
                         <Calendar
                                 onChange={handleDateChange}
                                 value={date}
-                                minDate={new Date(2024, 3, 1)}
-                                maxDate={new Date(2024, 6, 31)}
+                                minDate={new Date(2026, 0, 1)}
+                                maxDate={new Date(2026, 0, 31)}
                                 navigationA11yLabel=""
                                 prev2AriaLabel=""
                                 next2AriaLabel=""
