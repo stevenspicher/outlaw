@@ -26,12 +26,20 @@
 .react-calendar {
     width: 100%;
     height: 100%;
+    overflow: visible;
+}
+
+.react-calendar__month-view,
+.react-calendar__month-view__days,
+.react-calendar__viewContainer {
+    overflow: visible !important;
 }
 
 .react-calendar__tile {
     background: white;
     border: 1px solid black;
     color: black;
+    position: relative;
 }
 
 .react-calendar__navigation__label__labelText,
@@ -44,6 +52,7 @@
     width: 90%;
     margin: 0 auto; /* To center the calendar on the page */
     margin-top: 5px;
+    overflow: visible;
 }
 
 .showinfo {
@@ -85,3 +94,5 @@
     border-radius: 10px;
     padding: 5px;
 }
+
+/* Calendar tile hover popup - handled by JavaScript */

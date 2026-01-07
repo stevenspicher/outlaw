@@ -1,11 +1,12 @@
 import React, {useEffect, useState} from 'react';
-import {Modal, Button, Form} from 'react-bootstrap';
+import {Modal, Button, Form, Spinner, Alert} from 'react-bootstrap';
 import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
 import '../../css/EventCalendar.css'
 import Stack from "react-bootstrap/Stack";
 import EventDetailModal from '../modals/EventDetailModal.jsx'; // import EventDetailModal here
 import TicketPurchaseModal from '../modals/TicketPurchaseModal';
+import { getPerformancesForCalendar } from '../../../services/firebase/dbFunction';
 import grunerLogo from '../../../assets/grunerBrosLogo_small.png';
 import csbLogo from '../../../assets/csb_logo.jpg';
 import threeCrownsLogo from '../../../assets/refinery.png'
@@ -28,70 +29,69 @@ function CalendarComponent() {
     const [vegan, setVegan] = useState(0);
     const [totalCost, setTotalCost] = useState("0")
     const [ticketObj, setTicketObj] = useState({})
+    const [highlightDates, setHighlightDates] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+    const [hoveredDate, setHoveredDate] = useState(null);
+    const [popupStyle, setPopupStyle] = useState({});
 
 
-    // Array of dates you want to highlight and make clickable
-    const highlightDates = [
-        // {
-        //     date: new Date(2024, 3, 6),
-        //     venue: "Gruner Brothers Brewing - April 6th",
-        //     website: "https://grunerbrewing.com/",
-        //     logo: grunerLogo,
-        //     menu: "Spring Salad, " +
-        //         "\n" +
-        //         "Marry Me Chicken (grilled chicken in thyme & sundried tomato cream sauce over angel hair pasta,\n" +
-        //         "Gluten-Free option available), " +
-        //         "\n" +
-        //         "Cheesecake",
-        //     cost: "57",
-        //     color: "blue",
-        //     showOptions: false,
-        //     optionsList: [{value: 1, label:"Gluten Free"}],
-        //     showCheckout: false
-        // },
-        // {
-        //     date: new Date(2024, 3, 26),
-        //     venue: "The Invasion Bar and Restaurant - Kaycee, WY",
-        //     website: "https://www.invasionbar.com/",
-        //     logo: invasionLogo,
-        //     menu: "Salad, Lasagna, Dessert, Drink",
-        //     cost: "57",
-        //     color: "red",
-        //     showOptions: false,
-        //     showCheckout: true
-        // },
-        // {
-        //     date: new Date(2024, 4, 18),
-        //     venue: "Gruner Brothers Brewing - May 18th",
-        //     logo: grunerLogo,
-        //     website: "https://grunerbrewing.com/",
-        //     menu: "Gumbo or Muffaleta, Jambalaya, Beignets",
-        //     cost: "57",
-        //     color: "yellow",
-        //     showOptions: true,
-        //     optionsList: [],
-        //     showCheckout: true
-        //
-        // },
-        {
-            date: new Date(2026, 0, 30),
-            venue: "Cowboy State Brewing",
-            website: "https://www.facebook.com/CSBwyo/about",
-            logo: csbLogo,
-            menu: "Buffet Pizza and Subs, " +
-                "\n" +
-                "Dessert " +
-                "\n" +
-                "and a drink - 316 W. Birch St. Glenrock, WY",
-            cost: "45",
-            color: "blue",
-            showOptions: false,
-            optionsList: [
-                // {value: 1, label:"Gluten Free"}
-            ],
-            showCheckout: true
-        }
-    ];
+    // Fetch performances from Firebase
+    useEffect(() => {
+        const loadPerformances = async () => {
+            try {
+                setLoading(true);
+                console.log('Loading performances for calendar...');
+                const performances = await getPerformancesForCalendar();
+                console.log('Raw performances from Firebase:', performances);
+
+                // Transform Firebase data to match existing highlightDates structure
+                const transformedDates = performances.map(performance => {
+                    const performanceDate = performance.performanceDate.toDate ?
+                        performance.performanceDate.toDate() :
+                        new Date(performance.performanceDate);
+
+                    console.log('Transforming performance:', {
+                        id: performance.id,
+                        date: performanceDate,
+                        venue: performance.venue,
+                        show: performance.show,
+                        isVisible: performance.isVisible
+                    });
+
+                    return {
+                        date: performanceDate,
+                        showName: performance.show?.title || 'Unknown Show',
+                        posterUrl: performance.show?.posterUrl || '',
+                        venue: performance.venue.name || 'Unknown Venue',
+                        website: performance.venue.website || '',
+                        logo: performance.venue.logoUrl || csbLogo,
+                        menu: performance.menu || '',
+                        cost: performance.ticketCost?.toString() || '0',
+                        ticketPairs: performance.ticketPairs || false,
+                        pairPrice: performance.pairPrice?.toString() || '0',
+                        color: performance.color || 'blue',
+                        showOptions: performance.showOptions || false,
+                        optionsList: performance.optionsList || [],
+                        showCheckout: performance.showCheckout || false
+                    };
+                });
+
+                console.log('Transformed dates for calendar:', transformedDates);
+                setHighlightDates(transformedDates);
+                setError(null);
+            } catch (err) {
+                console.error('Error loading performances:', err);
+                setError('Unable to load performances');
+                // Fallback to empty array
+                setHighlightDates([]);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        loadPerformances();
+    }, []);
 
     const handleDateChange = (date) => {
         setDate(date);
@@ -112,7 +112,7 @@ function CalendarComponent() {
         } else {
             setFilteredDates(highlightDates);
         }
-    }, [selectedVenue]);
+    }, [selectedVenue, highlightDates]);
 
     const handleVenueSelection = (venue) => {
         setSelectedVenue(prevVenue => prevVenue === venue ? "" : venue);
@@ -148,6 +148,45 @@ function CalendarComponent() {
         console.log(ticketHolderName, numberOfTickets, mealOption, specialInstructions);
         setSecondModalShow(false);  //close the form after submission
     };
+    if (loading) {
+        return (
+            <div className="container text-center py-5">
+                <Spinner animation="border" role="status">
+                    <span className="visually-hidden">Loading...</span>
+                </Spinner>
+                <p className="mt-3">Loading performances...</p>
+            </div>
+        );
+    }
+
+    if (error) {
+        return (
+            <div className="container py-5">
+                <Alert variant="danger">
+                    <Alert.Heading>Error Loading Performances</Alert.Heading>
+                    <p>{error}</p>
+                </Alert>
+            </div>
+        );
+    }
+
+    if (highlightDates.length === 0) {
+        return (
+            <div className="container py-5">
+                <Alert variant="info">
+                    <Alert.Heading>No Upcoming Performances</Alert.Heading>
+                    <p>Check back soon for upcoming show dates!</p>
+                </Alert>
+            </div>
+        );
+    }
+
+    // Calculate next performance for display
+    const nextPerformance = highlightDates.length > 0 ? highlightDates[0] : null;
+    const nextPerformanceText = nextPerformance
+        ? `Next performance ${nextPerformance.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} at ${nextPerformance.venue}!`
+        : 'Check back for upcoming performances!';
+
     return (
         <div className="container">
             <div className="row">
@@ -158,7 +197,7 @@ function CalendarComponent() {
                         {/*<h1 className="text-center py-3 ">Calendar</h1>*/}
                         {/*<h3 className="text-center py-3 ">Select a date to view location, menu, and purchase*/}
                         {/*    tickets: </h3>*/}
-                        <h2 className="text-center py-3 ">Next performance Jan 30th at Cowboy State Brewing!  </h2>
+                        <h2 className="text-center py-3 ">{nextPerformanceText}</h2>
                         {/*<h4 className="text-center py-3 ">Keep an eye out for upcoming performances!</h4>*/}
                     </div>
                     <div className="text-center py-3">
@@ -166,8 +205,6 @@ function CalendarComponent() {
                         <Calendar
                                 onChange={handleDateChange}
                                 value={date}
-                                minDate={new Date(2026, 0, 1)}
-                                maxDate={new Date(2026, 0, 31)}
                                 navigationA11yLabel=""
                                 prev2AriaLabel=""
                                 next2AriaLabel=""
@@ -179,9 +216,65 @@ function CalendarComponent() {
                                             d.date.getDate() === date.getDate()
                                         );
 
-                                        return "blue";  // return the color of the venue
-
+                                        // Only return color if this date has a performance
+                                        return highlight ? highlight.color : null;
                                     }
+                                }}
+                                tileContent={({date, view}) => {
+                                    if (view === 'month') {
+                                        const highlight = highlightDates.find(d =>
+                                            d.date.getFullYear() === date.getFullYear() &&
+                                            d.date.getMonth() === date.getMonth() &&
+                                            d.date.getDate() === date.getDate()
+                                        );
+
+                                        if (highlight) {
+                                            const dateKey = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+                                            return (
+                                                <div
+                                                    className="hover-popup-trigger"
+                                                    onMouseEnter={(e) => {
+                                                        const rect = e.currentTarget.closest('.react-calendar__tile').getBoundingClientRect();
+                                                        setPopupStyle({
+                                                            position: 'fixed',
+                                                            top: `${rect.top - 10}px`,
+                                                            left: `${rect.left + rect.width / 2}px`,
+                                                            transform: 'translate(-50%, -100%)',
+                                                            zIndex: 99999
+                                                        });
+                                                        setHoveredDate(dateKey);
+                                                    }}
+                                                    onMouseLeave={() => {
+                                                        setHoveredDate(null);
+                                                    }}
+                                                    style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'auto' }}
+                                                >
+                                                    {hoveredDate === dateKey && (
+                                                        <div
+                                                            className="hover-popup"
+                                                            style={{
+                                                                ...popupStyle,
+                                                                background: 'white',
+                                                                border: '3px solid #333',
+                                                                borderRadius: '8px',
+                                                                padding: '12px',
+                                                                boxShadow: '0 6px 20px rgba(0, 0, 0, 0.5)',
+                                                                minWidth: '220px',
+                                                                maxWidth: '300px',
+                                                                pointerEvents: 'none'
+                                                            }}
+                                                        >
+                                                            {highlight.posterUrl && (
+                                                                <img src={highlight.posterUrl} alt={highlight.showName} style={{ width: '100%', maxWidth: '200px', borderRadius: '4px', marginBottom: '8px' }} />
+                                                            )}
+                                                            <div className="show-name" style={{ textAlign: 'center', fontWeight: 'bold', fontSize: '14px', color: '#333' }}>{highlight.showName}</div>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            );
+                                        }
+                                    }
+                                    return null;
                                 }}
                                 tileDisabled={({date, view}) =>
                                     view === 'month' &&
@@ -197,6 +290,7 @@ function CalendarComponent() {
                                 onHide={handleClose}
                                 onBuyTickets={handleBuyTickets}
                                 date={date}
+                                showName={highlightDates[info].showName}
                                 venue={highlightDates[info].venue}
                                 logo={highlightDates[info].logo}
                                 url={highlightDates[info].website}
@@ -225,6 +319,8 @@ function CalendarComponent() {
                                 vegan={vegan}
                                 setVegan={setVegan}
                                 ticketCost={highlightDates[info].cost}
+                                ticketPairs={highlightDates[info].ticketPairs}
+                                pairPrice={highlightDates[info].pairPrice}
                                 totalCost={totalCost}
                                 setTotalCost={setTotalCost}
                                 ticketObj={ticketObj}

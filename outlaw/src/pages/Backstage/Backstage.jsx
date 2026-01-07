@@ -2,16 +2,17 @@
 import {useEffect, useState} from "react";
 import Card from 'react-bootstrap/Card'
 import {sampleData} from "./sampleData.ts"
-import { Accordion } from 'react-bootstrap';
+import { Accordion, Button, ButtonGroup } from 'react-bootstrap';
 import {getDocumentsFromFirebase} from "../../services/firebase/dbFunction.ts";
-import { Button } from 'react-bootstrap';
 import { utils, writeFile } from 'xlsx';
 import Badge from 'react-bootstrap/Badge';
+import { useNavigate } from 'react-router-dom';
 // Calculate the total number of tickets sold
 
 
 
 const Backstage = () => {
+    const navigate = useNavigate();
     const [ticketsData, setTicketsData] = useState({});
     const [excelData, setExcelData] = useState([])
 let grunerTotalTicketsSold = Object.values(ticketsData).reduce((total, group) => {
@@ -104,6 +105,17 @@ useEffect(() => {
     return (
 
         <div style={{textAlign: 'left', width: '100%'}}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                <h1>Backstage - Ticket Sales</h1>
+                <ButtonGroup>
+                    <Button variant="outline-primary" onClick={() => navigate('/')}>
+                        Main Page
+                    </Button>
+                    <Button variant="outline-secondary" onClick={() => navigate('/admin')}>
+                        Admin
+                    </Button>
+                </ButtonGroup>
+            </div>
             {/*    <Accordion defaultActiveKey="0">*/}
             {/*        <Card>*/}
             {/*        <Accordion.Item>*/}

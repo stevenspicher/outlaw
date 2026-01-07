@@ -3,6 +3,7 @@ import {initializeApp} from "firebase/app";
 import {connectFirestoreEmulator, getFirestore} from "firebase/firestore";
 import {getAuth, connectAuthEmulator} from "firebase/auth";
 import {getAnalytics, setUserProperties} from "firebase/analytics";
+import {getStorage} from "firebase/storage";
 // TODO: Add SDKs for Firebase products that you want to use
 // https://firebase.google.com/docs/web/setup#available-libraries
 
@@ -39,3 +40,5 @@ const analytics = getAnalytics();
 setUserProperties(analytics, {
     platform: 'web'
 }); getAnalytics(app);
+
+export const storage = getStorage(app);

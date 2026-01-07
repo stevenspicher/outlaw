@@ -22,6 +22,8 @@ function TicketPurchaseModal({
                                  specialInstructions,
                                  setSpecialInstructions,
                                  ticketCost,
+                                 ticketPairs,
+                                 pairPrice,
                                  totalCost,
                                  setTotalCost,
                                  ticketObj,
@@ -79,16 +81,27 @@ function TicketPurchaseModal({
                     <Modal.Body>
                         <Form onSubmit={onSubmit}>
                             <Form.Group className="mb-3">
-                                <Form.Label>Number of Tickets (1 ticket: $45, 2 tickets: $80)</Form.Label>
+                                <Form.Label>
+                                    Number of Tickets
+                                    {ticketPairs
+                                        ? ` (1 ticket: $${ticketCost}, 2 tickets: $${pairPrice})`
+                                        : ` ($${ticketCost} per ticket)`
+                                    }
+                                </Form.Label>
                                 <Form.Control type="text" value={numberOfTickets} onChange={(e) => {
                                     const value = e.target.value;
                                     setNumberOfTickets(value);
 
                                     const quantity = parseInt(value);
                                     if (quantity > 0) {
-                                        const pairs = Math.floor(quantity / 2);
-                                        const hasOddTicket = quantity % 2 === 1;
-                                        const total = (pairs * 80) + (hasOddTicket ? 45 : 0);
+                                        let total;
+                                        if (ticketPairs) {
+                                            const pairs = Math.floor(quantity / 2);
+                                            const hasOddTicket = quantity % 2 === 1;
+                                            total = (pairs * parseFloat(pairPrice)) + (hasOddTicket ? parseFloat(ticketCost) : 0);
+                                        } else {
+                                            total = quantity * parseFloat(ticketCost);
+                                        }
                                         setTotalCost(total.toString());
                                     } else {
                                         setTotalCost("0");

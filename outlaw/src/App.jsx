@@ -2,7 +2,8 @@ import './App.css';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import {BrowserRouter as Router, Route, Routes} from 'react-router-dom';
 import Event from "./pages/Event/Event.jsx"
-import Backstage from "./pages/Backstage/Backstage.jsx"; // assuming you have this page under the same directory as Event
+import Backstage from "./pages/Backstage/Backstage.jsx";
+import Admin from "./pages/Admin/Admin.jsx";
 
 function App() {
     return (
@@ -14,6 +15,7 @@ function App() {
                             <Routes>
                                 <Route path='/' element={<Event />} />
                                 <Route path='/backstage' element={<Backstage />} />
+                                <Route path='/admin' element={<Admin />} />
                                 <Route path='*' element={<div>404 Not found </div>} />
                             </Routes>
                         </div>

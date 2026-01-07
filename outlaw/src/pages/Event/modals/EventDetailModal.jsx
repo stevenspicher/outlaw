@@ -2,11 +2,16 @@ import React from 'react';
 import { Button, Col, Modal } from 'react-bootstrap';
 import Image from 'react-bootstrap/Image';
 
-function EventDetailModal({ show, onHide, onBuyTickets, date, venue, logo, url, menu, cost, showCheckout }) {
+function EventDetailModal({ show, onHide, onBuyTickets, date, showName, venue, logo, url, menu, cost, showCheckout }) {
     return (
         <Modal show={show} onHide={onHide}>
             <Modal.Header closeButton>
-                <Modal.Title>{date.toLocaleDateString('en-US')} at {venue}</Modal.Title>
+                <Modal.Title>
+                    <div>{showName}</div>
+                    <div style={{ fontSize: '0.9rem', fontWeight: 'normal', marginTop: '0.25rem' }}>
+                        {date.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                    </div>
+                </Modal.Title>
             </Modal.Header>
             <Col style={{ display: 'flex', justifyContent: 'center' }}>
                 <Image src={logo} rounded style={{width: '100px', height: '100px'}}/>
