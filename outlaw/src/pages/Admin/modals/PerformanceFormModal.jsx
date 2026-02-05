@@ -13,9 +13,14 @@ const PerformanceFormModal = ({ show, onHide, performance, defaultShowId, shows 
         ticketCost: '',
         ticketPairs: false,
         pairPrice: '',
+        offerVipPricing: false,
+        vipTicketCost: '',
+        vipPairPrice: '',
         color: 'blue',
         showOptions: false,
         optionsList: [],
+        showGlutenFreeOption: false,
+        showVeganOption: false,
         showCheckout: true,
         isVisible: true
     });
@@ -33,7 +38,13 @@ const PerformanceFormModal = ({ show, onHide, performance, defaultShowId, shows 
     useEffect(() => {
         if (performance) {
             const date = performance.performanceDate?.toDate ? performance.performanceDate.toDate() : new Date(performance.performanceDate);
-            const formattedDate = date.toISOString().slice(0, 16);
+            // Format in local timezone, not UTC
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            const formattedDate = `${year}-${month}-${day}T${hours}:${minutes}`;
 
             setFormData({
                 showId: performance.showId || defaultShowId || '',
@@ -43,9 +54,14 @@ const PerformanceFormModal = ({ show, onHide, performance, defaultShowId, shows 
                 ticketCost: performance.ticketCost?.toString() || '',
                 ticketPairs: performance.ticketPairs || false,
                 pairPrice: performance.pairPrice?.toString() || '',
+                offerVipPricing: performance.offerVipPricing || false,
+                vipTicketCost: performance.vipTicketCost?.toString() || '',
+                vipPairPrice: performance.vipPairPrice?.toString() || '',
                 color: performance.color || 'blue',
                 showOptions: performance.showOptions || false,
                 optionsList: performance.optionsList || [],
+                showGlutenFreeOption: performance.showGlutenFreeOption || false,
+                showVeganOption: performance.showVeganOption || false,
                 showCheckout: performance.showCheckout !== undefined ? performance.showCheckout : true,
                 isVisible: performance.isVisible !== undefined ? performance.isVisible : true
             });
@@ -58,9 +74,14 @@ const PerformanceFormModal = ({ show, onHide, performance, defaultShowId, shows 
                 ticketCost: '',
                 ticketPairs: false,
                 pairPrice: '',
+                offerVipPricing: false,
+                vipTicketCost: '',
+                vipPairPrice: '',
                 color: 'blue',
                 showOptions: false,
                 optionsList: [],
+                showGlutenFreeOption: false,
+                showVeganOption: false,
                 showCheckout: true,
                 isVisible: true
             });
@@ -138,6 +159,14 @@ const PerformanceFormModal = ({ show, onHide, performance, defaultShowId, shows 
             newErrors.pairPrice = 'Valid pair price is required when ticket pairs are enabled';
         }
 
+        if (formData.offerVipPricing && (!formData.vipTicketCost || parseFloat(formData.vipTicketCost) <= 0)) {
+            newErrors.vipTicketCost = 'Valid VIP ticket cost is required when VIP pricing is enabled';
+        }
+
+        if (formData.ticketPairs && formData.offerVipPricing && (!formData.vipPairPrice || parseFloat(formData.vipPairPrice) <= 0)) {
+            newErrors.vipPairPrice = 'Valid VIP pair price is required when both pair pricing and VIP pricing are enabled';
+        }
+
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
     };
@@ -157,7 +186,9 @@ const PerformanceFormModal = ({ show, onHide, performance, defaultShowId, shows 
                 ...formData,
                 performanceDate: Timestamp.fromDate(new Date(formData.performanceDate)),
                 ticketCost: parseFloat(formData.ticketCost),
-                pairPrice: formData.ticketPairs ? parseFloat(formData.pairPrice) : 0
+                pairPrice: formData.ticketPairs ? parseFloat(formData.pairPrice) : 0,
+                vipTicketCost: formData.offerVipPricing ? parseFloat(formData.vipTicketCost) : 0,
+                vipPairPrice: (formData.ticketPairs && formData.offerVipPricing) ? parseFloat(formData.vipPairPrice) : 0
             };
 
             if (performance) {
@@ -257,7 +288,7 @@ const PerformanceFormModal = ({ show, onHide, performance, defaultShowId, shows 
                     </Form.Group>
 
                     <Row>
-                        <Col md={4}>
+                        <Col md={6}>
                             <Form.Group className="mb-3">
                                 <Form.Label>Ticket Cost *</Form.Label>
                                 <Form.Control
@@ -275,7 +306,7 @@ const PerformanceFormModal = ({ show, onHide, performance, defaultShowId, shows 
                             </Form.Group>
                         </Col>
 
-                        <Col md={4}>
+                        <Col md={6}>
                             <Form.Group className="mb-3">
                                 <Form.Check
                                     type="checkbox"
@@ -287,9 +318,11 @@ const PerformanceFormModal = ({ show, onHide, performance, defaultShowId, shows 
                                 />
                             </Form.Group>
                         </Col>
+                    </Row>
 
-                        <Col md={4}>
-                            {formData.ticketPairs && (
+                    {formData.ticketPairs && (
+                        <Row>
+                            <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Pair Price *</Form.Label>
                                     <Form.Control
@@ -305,9 +338,64 @@ const PerformanceFormModal = ({ show, onHide, performance, defaultShowId, shows 
                                         {errors.pairPrice}
                                     </Form.Control.Feedback>
                                 </Form.Group>
-                            )}
+                            </Col>
+                        </Row>
+                    )}
+
+                    <Row>
+                        <Col md={6}>
+                            <Form.Group className="mb-3">
+                                <Form.Check
+                                    type="checkbox"
+                                    name="offerVipPricing"
+                                    label="Offer VIP pricing"
+                                    checked={formData.offerVipPricing}
+                                    onChange={handleChange}
+                                />
+                            </Form.Group>
                         </Col>
                     </Row>
+
+                    {formData.offerVipPricing && (
+                        <Row>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>VIP Ticket Cost *</Form.Label>
+                                    <Form.Control
+                                        type="number"
+                                        step="0.01"
+                                        name="vipTicketCost"
+                                        value={formData.vipTicketCost}
+                                        onChange={handleChange}
+                                        isInvalid={!!errors.vipTicketCost}
+                                        placeholder="75.00"
+                                    />
+                                    <Form.Control.Feedback type="invalid">
+                                        {errors.vipTicketCost}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                            {formData.ticketPairs && (
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>VIP Pair Price *</Form.Label>
+                                        <Form.Control
+                                            type="number"
+                                            step="0.01"
+                                            name="vipPairPrice"
+                                            value={formData.vipPairPrice}
+                                            onChange={handleChange}
+                                            isInvalid={!!errors.vipPairPrice}
+                                            placeholder="130.00"
+                                        />
+                                        <Form.Control.Feedback type="invalid">
+                                            {errors.vipPairPrice}
+                                        </Form.Control.Feedback>
+                                    </Form.Group>
+                                </Col>
+                            )}
+                        </Row>
+                    )}
 
                     <Form.Group className="mb-3">
                         <Form.Label>Calendar Color</Form.Label>
@@ -376,6 +464,31 @@ const PerformanceFormModal = ({ show, onHide, performance, defaultShowId, shows 
                                     ))}
                                 </div>
                             )}
+
+                            <Row className="mt-3">
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Check
+                                            type="checkbox"
+                                            name="showGlutenFreeOption"
+                                            label="Show Gluten Free option"
+                                            checked={formData.showGlutenFreeOption}
+                                            onChange={handleChange}
+                                        />
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group className="mb-3">
+                                        <Form.Check
+                                            type="checkbox"
+                                            name="showVeganOption"
+                                            label="Show Vegan option"
+                                            checked={formData.showVeganOption}
+                                            onChange={handleChange}
+                                        />
+                                    </Form.Group>
+                                </Col>
+                            </Row>
                         </div>
                     )}
 

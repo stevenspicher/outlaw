@@ -70,9 +70,14 @@ function CalendarComponent() {
                         cost: performance.ticketCost?.toString() || '0',
                         ticketPairs: performance.ticketPairs || false,
                         pairPrice: performance.pairPrice?.toString() || '0',
+                        offerVipPricing: performance.offerVipPricing || false,
+                        vipTicketCost: performance.vipTicketCost?.toString() || '0',
+                        vipPairPrice: performance.vipPairPrice?.toString() || '0',
                         color: performance.color || 'blue',
                         showOptions: performance.showOptions || false,
                         optionsList: performance.optionsList || [],
+                        showGlutenFreeOption: performance.showGlutenFreeOption || false,
+                        showVeganOption: performance.showVeganOption || false,
                         showCheckout: performance.showCheckout || false
                     };
                 });
@@ -181,11 +186,18 @@ function CalendarComponent() {
         );
     }
 
-    // Calculate next performance for display
-    const nextPerformance = highlightDates.length > 0 ? highlightDates[0] : null;
-    const nextPerformanceText = nextPerformance
-        ? `Next performance ${nextPerformance.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} at ${nextPerformance.venue}!`
-        : 'Check back for upcoming performances!';
+    // Create ticker text with all upcoming performances
+    const createTickerText = () => {
+        if (highlightDates.length === 0) {
+            return 'Check back for upcoming performances!';
+        }
+
+        const performanceTexts = highlightDates.map(perf =>
+            `${perf.showName}, ${perf.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} at ${perf.venue}`
+        );
+
+        return `Upcoming Performances: ${performanceTexts.join('.....')}`;
+    };
 
     return (
         <div className="container">
@@ -197,7 +209,16 @@ function CalendarComponent() {
                         {/*<h1 className="text-center py-3 ">Calendar</h1>*/}
                         {/*<h3 className="text-center py-3 ">Select a date to view location, menu, and purchase*/}
                         {/*    tickets: </h3>*/}
-                        <h2 className="text-center py-3 ">{nextPerformanceText}</h2>
+                        {highlightDates.length > 0 ? (
+                            <div className="ticker-wrapper">
+                                <div className="ticker">
+                                    <span className="ticker-item">{createTickerText()}</span>
+                                    <span className="ticker-item">{createTickerText()}</span>
+                                </div>
+                            </div>
+                        ) : (
+                            <h2 className="text-center py-3 ">Check back for upcoming performances!</h2>
+                        )}
                         {/*<h4 className="text-center py-3 ">Keep an eye out for upcoming performances!</h4>*/}
                     </div>
                     <div className="text-center py-3">
@@ -321,6 +342,11 @@ function CalendarComponent() {
                                 ticketCost={highlightDates[info].cost}
                                 ticketPairs={highlightDates[info].ticketPairs}
                                 pairPrice={highlightDates[info].pairPrice}
+                                offerVipPricing={highlightDates[info].offerVipPricing}
+                                vipTicketCost={highlightDates[info].vipTicketCost}
+                                vipPairPrice={highlightDates[info].vipPairPrice}
+                                showGlutenFreeOption={highlightDates[info].showGlutenFreeOption}
+                                showVeganOption={highlightDates[info].showVeganOption}
                                 totalCost={totalCost}
                                 setTotalCost={setTotalCost}
                                 ticketObj={ticketObj}

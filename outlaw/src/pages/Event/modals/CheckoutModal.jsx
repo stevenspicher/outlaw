@@ -17,17 +17,23 @@ console.log(props)
         });
     }
 
-    const onApproveOrder = (data, actions) => {
-        return actions.order.capture().then((details) => {
+    const onApproveOrder = async (data, actions) => {
+        try {
+            const details = await actions.order.capture();
             const name = details.payer.name.given_name;
             const venue = props.options.venue;
-            details.ticketInfo = props.options
-            addTicketGroup(details).then(() => {
-                props.handleClose();
-                props.closeTicketModal();
-                alert(name + ", thank you for your purchase! We will see you at " + venue + ". No need to provide a ticket - Ticket holder names will be checked at the door.")})
-            ;
-        });
+            details.ticketInfo = props.options;
+
+            // Wait for database write to complete before closing
+            await addTicketGroup(details);
+
+            props.handleClose();
+            props.closeTicketModal();
+            alert(name + ", thank you for your purchase! We will see you at " + venue + ". No need to provide a ticket - Ticket holder names will be checked at the door.");
+        } catch (error) {
+            console.error("Error processing order:", error);
+            alert("There was an error processing your order. Please contact support with your PayPal transaction details.");
+        }
     }
     return (
         <>

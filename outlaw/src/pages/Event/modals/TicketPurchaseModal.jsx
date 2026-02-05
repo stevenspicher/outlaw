@@ -24,6 +24,11 @@ function TicketPurchaseModal({
                                  ticketCost,
                                  ticketPairs,
                                  pairPrice,
+                                 offerVipPricing,
+                                 vipTicketCost,
+                                 vipPairPrice,
+                                 showGlutenFreeOption,
+                                 showVeganOption,
                                  totalCost,
                                  setTotalCost,
                                  ticketObj,
@@ -31,6 +36,7 @@ function TicketPurchaseModal({
                              }) {
     const [showPaymentOptions, setShowPaymentOptions] = useState(false)
     const [showTicketModal, setShowTicketModal] = useState(true)
+    const [vipTickets, setVipTickets] = useState({})
     const initialOptions = {
         "client-id": 'AVHdlUjjl49BqebNpOl_iv3hv2TZMBet1ZufwX2bxSS-0W6tbLnVg83KPSBszOCaGkkyUwqzVeWBoJGL',
         currency: "USD",
@@ -51,9 +57,67 @@ function TicketPurchaseModal({
         setNumberOfTickets(0)
         setSpecialInstructions('')
         setTicketObj({})
+        setVipTickets({})
         setShowPaymentOptions(false)
         setShowTicketModal(true)
+    }
 
+    // Calculate total cost based on ticket count and VIP selections
+    const calculateTotalCost = (ticketCount, vipSelections) => {
+        if (ticketCount <= 0) {
+            return "0";
+        }
+
+        // Count regular and VIP tickets
+        let regularCount = 0;
+        let vipCount = 0;
+
+        for (let i = 0; i < ticketCount; i++) {
+            if (vipSelections[i]) {
+                vipCount++;
+            } else {
+                regularCount++;
+            }
+        }
+
+        let total = 0;
+
+        // Calculate regular tickets cost
+        if (regularCount > 0) {
+            if (ticketPairs) {
+                const pairs = Math.floor(regularCount / 2);
+                const hasOddTicket = regularCount % 2 === 1;
+                total += (pairs * parseFloat(pairPrice)) + (hasOddTicket ? parseFloat(ticketCost) : 0);
+            } else {
+                total += regularCount * parseFloat(ticketCost);
+            }
+        }
+
+        // Calculate VIP tickets cost
+        if (vipCount > 0 && offerVipPricing) {
+            if (ticketPairs && vipPairPrice) {
+                const vipPairs = Math.floor(vipCount / 2);
+                const hasOddVipTicket = vipCount % 2 === 1;
+                total += (vipPairs * parseFloat(vipPairPrice)) + (hasOddVipTicket ? parseFloat(vipTicketCost) : 0);
+            } else {
+                total += vipCount * parseFloat(vipTicketCost);
+            }
+        }
+
+        return total.toString();
+    }
+
+    const handleVipToggle = (ticketIndex, isVip) => {
+        const newVipTickets = { ...vipTickets, [ticketIndex]: isVip };
+        setVipTickets(newVipTickets);
+
+        // Update ticketObj with VIP status
+        ticketObj[ticketIndex] = { ...ticketObj[ticketIndex], isVip: isVip };
+        setTicketObj(ticketObj);
+
+        // Recalculate total
+        const newTotal = calculateTotalCost(parseInt(numberOfTickets), newVipTickets);
+        setTotalCost(newTotal);
     }
 
     return (
@@ -87,6 +151,7 @@ function TicketPurchaseModal({
                                         ? ` (1 ticket: $${ticketCost}, 2 tickets: $${pairPrice})`
                                         : ` ($${ticketCost} per ticket)`
                                     }
+                                    {offerVipPricing && ' - add tickets to see VIP options'}
                                 </Form.Label>
                                 <Form.Control type="text" value={numberOfTickets} onChange={(e) => {
                                     const value = e.target.value;
@@ -94,15 +159,15 @@ function TicketPurchaseModal({
 
                                     const quantity = parseInt(value);
                                     if (quantity > 0) {
-                                        let total;
-                                        if (ticketPairs) {
-                                            const pairs = Math.floor(quantity / 2);
-                                            const hasOddTicket = quantity % 2 === 1;
-                                            total = (pairs * parseFloat(pairPrice)) + (hasOddTicket ? parseFloat(ticketCost) : 0);
-                                        } else {
-                                            total = quantity * parseFloat(ticketCost);
+                                        // Reset VIP selections when ticket count changes
+                                        const newVipTickets = {};
+                                        for (let i = 0; i < quantity; i++) {
+                                            newVipTickets[i] = vipTickets[i] || false;
                                         }
-                                        setTotalCost(total.toString());
+                                        setVipTickets(newVipTickets);
+
+                                        const total = calculateTotalCost(quantity, newVipTickets);
+                                        setTotalCost(total);
                                     } else {
                                         setTotalCost("0");
                                     }
@@ -115,56 +180,76 @@ function TicketPurchaseModal({
                                 }).format(Number(totalCost))}</h3></Form.Label>
 
                                 {/* Generate the Ticket Holder and Meal Option fields */}
-                                { !showOptions ? <></> :
+                                { (!showOptions && !offerVipPricing) ? <></> :
                                     [...Array(parseInt(numberOfTickets))].map((_, i) => (
                                         <div key={i} className="border-class">
                                         <React.Fragment >
-                                            <Form.Group className="mb-3">
-                                                <Form.Label>Ticket #{i + 1} - Name</Form.Label>
-                                                <Form.Control type="text" value={ticketHolderNames[i]}
-                                                              onChange={(e) => {
-                                                                  ticketObj[i] = {...ticketObj[i], name : e.target.value};
-                                                                  setTicketObj(ticketObj)
-                                                              }} required/>
-                                            </Form.Group>
-                                            <Form.Group className="mb-3">
-                                                <Form.Label>Meal Options</Form.Label>
-                                                {optionsList[0] ?
-                                                <Form.Select defaultValue="" required onChange={(e) => {
-                                                    ticketObj[i] = {...ticketObj[i], options : e.target.value};
-                                                    setTicketObj(ticketObj)
-                                                }}>
-                                                    <option disabled value="">Select a meal option</option>
-                                                    {/* Prompt: Map through the "options" prop to generate choices below */}
-                                                     optionsList.map((option, index) => (
-                                                        <option key={index} value={option.value}>{option.label}</option>
-                                                    ))
-                                                </Form.Select>: <></>}
-                                                <Form.Check
-                                                    type="checkbox"
-                                                    id={`custom-checkbox-${i}`}
-                                                    label={`Gluten Free?`}
-                                                    onChange={(e) => {
-                                                        if (e.target.checked) {
-                                                            ticketObj[i] = {...ticketObj[i], gf : e.target.checked};
-                                                            setTicketObj(ticketObj)
-                                                        }
-                                                        // } else {setGlutenFree(glutenFree)}
-                                                    }}
-                                                />
-                                                <Form.Check
-                                                    type="checkbox"
-                                                    id={`custom-checkbox-${i}`}
-                                                    label={`Vegan?`}
-                                                    onChange={(e) => {
-                                                        if (e.target.checked) {
-                                                            ticketObj[i] = {...ticketObj[i], vegan : e.target.checked};
-                                                            setTicketObj(ticketObj)
-                                                        }
-                                                        // } else {setGlutenFree(glutenFree)}
-                                                    }}
-                                                />
-                                            </Form.Group>
+                                            {showOptions && (
+                                                <Form.Group className="mb-3">
+                                                    <Form.Label>Ticket #{i + 1} - Name</Form.Label>
+                                                    <Form.Control type="text" value={ticketHolderNames[i]}
+                                                                  onChange={(e) => {
+                                                                      ticketObj[i] = {...ticketObj[i], name : e.target.value};
+                                                                      setTicketObj(ticketObj)
+                                                                  }} required/>
+                                                </Form.Group>
+                                            )}
+                                            {offerVipPricing && (
+                                                <Form.Group className="mb-3">
+                                                    <Form.Check
+                                                        type="checkbox"
+                                                        id={`vip-checkbox-${i}`}
+                                                        label={`Ticket #${i + 1} - VIP (+$${(vipTicketCost - ticketCost).toFixed(2)})`}
+                                                        checked={vipTickets[i] || false}
+                                                        onChange={(e) => handleVipToggle(i, e.target.checked)}
+                                                    />
+                                                </Form.Group>
+                                            )}
+                                            {showOptions && (
+                                                <Form.Group className="mb-3">
+                                                    {optionsList[0] && (
+                                                        <>
+                                                            <Form.Label>Meal Options</Form.Label>
+                                                            <Form.Select defaultValue="" required onChange={(e) => {
+                                                                ticketObj[i] = {...ticketObj[i], options : e.target.value};
+                                                                setTicketObj(ticketObj)
+                                                            }}>
+                                                                <option disabled value="">Select a meal option</option>
+                                                                {/* Prompt: Map through the "options" prop to generate choices below */}
+                                                                {optionsList.map((option, index) => (
+                                                                    <option key={index} value={option.value}>{option.label}</option>
+                                                                ))}
+                                                            </Form.Select>
+                                                        </>
+                                                    )}
+                                                    {showGlutenFreeOption && (
+                                                        <Form.Check
+                                                            type="checkbox"
+                                                            id={`gluten-free-checkbox-${i}`}
+                                                            label={`Gluten Free?`}
+                                                            onChange={(e) => {
+                                                                if (e.target.checked) {
+                                                                    ticketObj[i] = {...ticketObj[i], gf : e.target.checked};
+                                                                    setTicketObj(ticketObj)
+                                                                }
+                                                            }}
+                                                        />
+                                                    )}
+                                                    {showVeganOption && (
+                                                        <Form.Check
+                                                            type="checkbox"
+                                                            id={`vegan-checkbox-${i}`}
+                                                            label={`Vegan?`}
+                                                            onChange={(e) => {
+                                                                if (e.target.checked) {
+                                                                    ticketObj[i] = {...ticketObj[i], vegan : e.target.checked};
+                                                                    setTicketObj(ticketObj)
+                                                                }
+                                                            }}
+                                                        />
+                                                    )}
+                                                </Form.Group>
+                                            )}
                                         </React.Fragment>
                                         </div>
                                     ))

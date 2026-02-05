@@ -3,107 +3,161 @@ import {useEffect, useState} from "react";
 import Card from 'react-bootstrap/Card'
 import {sampleData} from "./sampleData.ts"
 import { Accordion, Button, ButtonGroup } from 'react-bootstrap';
-import {getDocumentsFromFirebase} from "../../services/firebase/dbFunction.ts";
+import {getDocumentsFromFirebase, getPerformancesForCalendar} from "../../services/firebase/dbFunction.ts";
 import { utils, writeFile } from 'xlsx';
 import Badge from 'react-bootstrap/Badge';
 import { useNavigate } from 'react-router-dom';
-// Calculate the total number of tickets sold
+
+// Helper function to convert venue name to URL slug (remove spaces)
+const venueNameToSlug = (name) => {
+    return name.toLowerCase().replace(/\s+/g, '');
+};
 
 
 
 const Backstage = () => {
     const navigate = useNavigate();
     const [ticketsData, setTicketsData] = useState({});
-    const [excelData, setExcelData] = useState([])
-let grunerTotalTicketsSold = Object.values(ticketsData).reduce((total, group) => {
-    return total + (group.ticketInfo.venue === "Gruner Brothers" ? Number(group.ticketInfo.numberOfTickets) : 0);
-}, 0);
+    const [performances, setPerformances] = useState([]);
+    const [venueTicketData, setVenueTicketData] = useState({});
 
-// Calculate the total cost of all tickets sold
-let grunerTotalTicketCost = Object.values(ticketsData).reduce((total, group) => {
-    return total + (group.ticketInfo.venue === "Gruner Brothers" ? Number(group.ticketInfo.totalCost) : 0);
-}, 0);
+    // Group tickets by venue and calculate totals
+    const calculateVenueData = (tickets, performances) => {
+        const venueData = {};
 
-let gruner2TotalTicketsSold = Object.values(ticketsData).reduce((total, group) => {
-        return total + (group.ticketInfo.venue === "Gruner Brothers Brewing - May 18th" ? Number(group.ticketInfo.numberOfTickets) : 0);
-    }, 0);
+        // Get unique venue names from performances with dates
+        const performanceVenues = performances.reduce((acc, perf) => {
+            if (perf.venue && perf.venue.name) {
+                acc[perf.venue.name] = {
+                    hasPerformance: true,
+                    date: perf.performanceDate
+                };
+            }
+            return acc;
+        }, {});
 
-// Calculate the total cost of all tickets sold
-    let gruner2TotalTicketCost = Object.values(ticketsData).reduce((total, group) => {
-        return total + (group.ticketInfo.venue === "Gruner Brothers Brewing - May 18th" ? Number(group.ticketInfo.totalCost) : 0);
-    }, 0);
+        // Group tickets by venue
+        Object.values(tickets).forEach((group) => {
+            const venueName = group.ticketInfo?.venue;
+            if (!venueName) return;
 
-    let kayceeTotalTicketsSold = Object.values(ticketsData).reduce((total, group) => {
-        return total + (group.ticketInfo.venue === "The Invasion Bar and Restaurant - Kaycee, WY" ? Number(group.ticketInfo.numberOfTickets) : 0);
-    }, 0);
+            if (!venueData[venueName]) {
+                venueData[venueName] = {
+                    tickets: [],
+                    totalTicketsSold: 0,
+                    totalCost: 0,
+                    hasScheduledPerformance: performanceVenues[venueName]?.hasPerformance || false,
+                    performanceDate: performanceVenues[venueName]?.date || null
+                };
+            }
 
-// Calculate the total cost of all tickets sold
-    let kayceeTotalTicketCost = Object.values(ticketsData).reduce((total, group) => {
-        return total + (group.ticketInfo.venue === "The Invasion Bar and Restaurant - Kaycee, WY" ? Number(group.ticketInfo.totalCost) : 0);
-    }, 0);
+            venueData[venueName].tickets.push(group);
+            venueData[venueName].totalTicketsSold += Number(group.ticketInfo.numberOfTickets) || 0;
+            venueData[venueName].totalCost += Number(group.ticketInfo.totalCost) || 0;
+        });
 
-    let CSBTotalTicketsSold = Object.values(ticketsData).reduce((total, group) => {
-        return total + (group.ticketInfo.venue === "Cowboy State Brewing" ? Number(group.ticketInfo.numberOfTickets) : 0);
-    }, 0);
-
-// Calculate the total cost of all tickets sold
-    let CSBTotalTicketCost = Object.values(ticketsData).reduce((total, group) => {
-        return total + (group.ticketInfo.venue === "Cowboy State Brewing" ? Number(group.ticketInfo.totalCost) : 0);
-    }, 0);
-
-
+        return venueData;
+    };
 
 
-    const exportToExcel = () => {
-let data = [];
 
-        Object.entries(ticketsData).map((tickets) => {
-let ticketInfo = [];
-            if ( tickets[1].ticketInfo.venue === "Cowboy State Brewing") {
-                let guest;
-                Object.entries(tickets[1].ticketInfo.ticketObj).map((ticket,index) => {
-                    if (ticket[1].vegan === true) {guest = " " + ticket[1].name + " - vegan"}
-                    else if (ticket[1].gf === true) {guest = " " + ticket[1].name + " - gluten-free"}
-                    else if (ticket[1].vegan === true && ticket[1].gf === true) {guest = " " +  ticket[1].name + " - vegan & gluten-free"}
-                    else guest = " " +  ticket[1].name
-                    ticketInfo.push(guest)
-                })
-                data.push({
-                    ticketHolder: tickets[1].payer.name.given_name + " " + tickets[1].payer.name.surname,
-                    guests: ticketInfo.toString(),
-                    specialInstructions: tickets[1].ticketInfo.specialInstructions
-                })
-        }
-            })
-        console.log(data)
-        let glutenFreeCount;
+
+    const exportToExcel = (venueName) => {
+        let data = [];
+
+        const venueTickets = venueTicketData[venueName]?.tickets || [];
+        const performanceDate = venueTicketData[venueName]?.performanceDate;
+
+        // Format date for filename
+        const formatDateForFilename = (timestamp) => {
+            if (!timestamp) return '';
+            const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        };
+
+        const dateStr = formatDateForFilename(performanceDate);
+
+        venueTickets.forEach((ticketGroup) => {
+            let guestList = [];
+            let menuChoices = [];
+
+            if (ticketGroup.ticketInfo.ticketObj) {
+                Object.entries(ticketGroup.ticketInfo.ticketObj).forEach((ticket) => {
+                    let guest = ticket[1].name;
+                    let preferences = [];
+
+                    if (ticket[1].vegan === true) {
+                        preferences.push("vegan");
+                    }
+                    if (ticket[1].gf === true) {
+                        preferences.push("gluten-free");
+                    }
+
+                    guestList.push(guest);
+                    if (preferences.length > 0) {
+                        menuChoices.push(guest + ": " + preferences.join(", "));
+                    }
+                });
+            }
+
+            data.push({
+                "Ticket Holder": ticketGroup.payer.name.given_name + " " + ticketGroup.payer.name.surname,
+                "Number of Tickets": ticketGroup.ticketInfo.numberOfTickets || 0,
+                "Guest List": guestList.join(", "),
+                "Menu Choices": menuChoices.length > 0 ? menuChoices.join("; ") : "None",
+                "Special Instructions": ticketGroup.ticketInfo.specialInstructions || "None"
+            });
+        });
+
+        console.log(data);
+
         // Convert JSON to Worksheet
-           const worksheet = utils.json_to_sheet(data);
+        const worksheet = utils.json_to_sheet(data);
 
         worksheet['!cols'] = [
-            { wch: 20 }, // "ticketHolder" column width. Adjust as needed.
-            { wch: 15 }, // "guests" column width. Adjust as needed.
-            { wch: 50 }  // "specialInstructions" column width. Adjust as needed.
+            { wch: 25 }, // "Ticket Holder" column width
+            { wch: 12 }, // "Number of Tickets" column width
+            { wch: 40 }, // "Guest List" column width
+            { wch: 35 }, // "Menu Choices" column width
+            { wch: 50 }  // "Special Instructions" column width
         ];
 
-            // Create a workbook
-            const workbook = utils.book_new();
+        // Create a workbook
+        const workbook = utils.book_new();
+        utils.book_append_sheet(workbook, worksheet, "Sheet1");
 
-            utils.book_append_sheet(workbook, worksheet, "Sheet1");
-            //
-            // Export book
-            writeFile(workbook, ticketsData[0].ticketInfo.venue + '.xlsx');
+        // Export book with venue name and date
+        const filename = dateStr ? `${venueName} - ${dateStr}.xlsx` : `${venueName}.xlsx`;
+        writeFile(workbook, filename);
     };
 
 useEffect(() => {
-   getDocumentsFromFirebase().then(r => {
-       console.log(r)
-       setTicketsData(r);
-               })
+    const fetchData = async () => {
+        try {
+            // Fetch tickets and performances
+            const tickets = await getDocumentsFromFirebase();
+            const performancesData = await getPerformancesForCalendar();
 
+            console.log('Tickets:', tickets);
+            console.log('Performances:', performancesData);
+
+            setTicketsData(tickets);
+            setPerformances(performancesData);
+
+            // Calculate venue-specific data
+            const venueData = calculateVenueData(tickets, performancesData);
+            setVenueTicketData(venueData);
+        } catch (error) {
+            console.error('Error fetching data:', error);
+        }
+    };
+
+    fetchData();
 }, []);
     return (
-
         <div style={{textAlign: 'left', width: '100%'}}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                 <h1>Backstage - Ticket Sales</h1>
@@ -116,181 +170,82 @@ useEffect(() => {
                     </Button>
                 </ButtonGroup>
             </div>
-            {/*    <Accordion defaultActiveKey="0">*/}
-            {/*        <Card>*/}
-            {/*        <Accordion.Item>*/}
-            {/*        <Accordion.Header>*/}
-            {/*            <Card.Title>Gruner Brothers Brewing - April 6th</Card.Title>*/}
-            {/*        </Accordion.Header>*/}
-            {/*        <Accordion.Body>*/}
-            {/*    <Button variant="primary" onClick={exportToExcel}>Export</Button>*/}
-            {/*        <Card.Body>*/}
-            {/*    <Card.Footer className="text-muted">Total Tickets Sold: {grunerTotalTicketsSold} Total Sales: ${grunerTotalTicketCost}</Card.Footer>*/}
-            {/*        </Card.Body>*/}
-            {/*{Object.entries(ticketsData).map((group, index) => {*/}
-            {/*    if (group[1].ticketInfo.venue === "Gruner Brothers")*/}
-            {/*    return (*/}
-            {/*    <Card key={`accord-${index}`} style={{width: '400px'}}>*/}
-            {/*            <Card.Title>Card Holder: {group[1].payer.name.given_name} {group[1].payer.name.surname} </Card.Title>*/}
-            {/*            <Card.Title>Number of Tickets: {group[1].ticketInfo.numberOfTickets}</Card.Title>*/}
-            {/*            <Card.Title>Total Cost: {group[1].ticketInfo.totalCost}</Card.Title>*/}
-            {/*        <Card.Body>*/}
-            {/*            <Card.Title>Guests:</Card.Title>*/}
-            {/*            <Card.Title> {Object.entries(group[1].ticketInfo.ticketHolderNames).map((name, guestIndex) =>*/}
-            {/*            { return (*/}
 
-            {/*               <p key={guestIndex}>{guestIndex +1}: {name[1]}</p>*/}
-            {/*            )*/}
-            {/*            })}</Card.Title>*/}
-            {/*            <Card.Title>{(() => {*/}
-            {/*                const glutenFreeCount = Object.values(group[1].ticketInfo.mealOptions)*/}
-            {/*                    .filter(mealOption => mealOption).length;*/}
-            {/*                if (glutenFreeCount > 0) {*/}
-            {/*                    return (*/}
-            {/*                        <>*/}
-            {/*                            Gluten free: {glutenFreeCount}*/}
-            {/*                        </>*/}
-            {/*                    )*/}
-            {/*                }*/}
-            {/*            })()}</Card.Title>*/}
-            {/*        </Card.Body>*/}
+            {Object.keys(venueTicketData).length === 0 ? (
+                <p>No ticket data available.</p>
+            ) : (
+                Object.entries(venueTicketData)
+                    .filter(([venueName, data]) => data.hasScheduledPerformance)
+                    .map(([venueName, data], venueIndex) => {
+                        // Format the performance date
+                        const formatDate = (timestamp) => {
+                            if (!timestamp) return '';
+                            const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+                            return date.toLocaleDateString('en-US', {
+                                month: 'long',
+                                day: 'numeric',
+                                year: 'numeric'
+                            });
+                        };
 
-            {/*    </Card>*/}
-            {/*)})}*/}
-            {/*        </Accordion.Body>*/}
-            {/*</Accordion.Item>*/}
-            {/*</Card>*/}
-            {/*    </Accordion>*/}
-            {/*<Accordion defaultActiveKey="0">*/}
-            {/*    <Card>*/}
-            {/*        <Accordion.Item>*/}
-            {/*            <Accordion.Header>*/}
-            {/*                <Card.Title>The Invasion Bar and Restaurant - Kaycee, WY</Card.Title>*/}
-            {/*            </Accordion.Header>*/}
-            {/*            <Accordion.Body>*/}
-            {/*                <Button variant="primary" onClick={exportToExcel}>Export</Button>*/}
-            {/*                <Card.Body>*/}
-            {/*                    <Card.Footer className="text-muted">Total Tickets Sold: {kayceeTotalTicketsSold} Total Sales: ${kayceeTotalTicketCost}</Card.Footer>*/}
-            {/*                </Card.Body>*/}
-            {/*                {Object.entries(ticketsData).map((group, index) => {*/}
-            {/*                    if (group[1].ticketInfo.venue === "The Invasion Bar and Restaurant - Kaycee, WY")*/}
-            {/*                        return (*/}
-            {/*                            <Card key={`accord-${index}`} style={{width: '400px'}}>*/}
-            {/*                                <Card.Title>Card Holder: {group[1].payer.name.given_name} {group[1].payer.name.surname} </Card.Title>*/}
-            {/*                                <Card.Title>Number of Tickets: {group[1].ticketInfo.numberOfTickets}</Card.Title>*/}
-            {/*                                <Card.Title>Total Cost: {group[1].ticketInfo.totalCost}</Card.Title>*/}
-            {/*                                <Card.Body>*/}
-            {/*                                    /!*<Card.Title>Guests:</Card.Title>*!/*/}
-            {/*                                    /!*<Card.Title> {Object.entries(group[1].ticketInfo.ticketHolderNames).map((name, guestIndex) =>*!/*/}
-            {/*                                    /!*{ return (*!/*/}
+                        const dateStr = formatDate(data.performanceDate);
+                        const displayTitle = dateStr ? `${venueName} - ${dateStr}` : venueName;
 
-            {/*                                    /!*    <p key={guestIndex}>{guestIndex +1}: {name[1]}</p>*!/*/}
-            {/*                                    /!*)*!/*/}
-            {/*                                    /!*})}</Card.Title>*!/*/}
-            {/*                                    /!*<Card.Title>{(() => {*!/*/}
-            {/*                                    /!*    const glutenFreeCount = Object.values(group[1].ticketInfo.mealOptions)*!/*/}
-            {/*                                    /!*        .filter(mealOption => mealOption).length;*!/*/}
-            {/*                                    /!*    if (glutenFreeCount > 0) {*!/*/}
-            {/*                                    /!*        return (*!/*/}
-            {/*                                    /!*            <>*!/*/}
-            {/*                                    /!*                Gluten free: {glutenFreeCount}*!/*/}
-            {/*                                    /!*            </>*!/*/}
-            {/*                                    /!*        )*!/*/}
-            {/*                                    /!*    }*!/*/}
-            {/*                                    /!*})()}</Card.Title>*!/*/}
-            {/*                                </Card.Body>*/}
-
-            {/*                            </Card>*/}
-            {/*                        )})}*/}
-            {/*            </Accordion.Body>*/}
-            {/*        </Accordion.Item>*/}
-            {/*    </Card>*/}
-            {/*</Accordion>*/}
-            {/*        <Accordion defaultActiveKey="0">*/}
-            {/*            <Card>*/}
-            {/*                <Accordion.Item>*/}
-            {/*                    <Accordion.Header>*/}
-            {/*                        <Card.Title>Gruner Brothers Brewing - May 18th</Card.Title>*/}
-            {/*                    </Accordion.Header>*/}
-            {/*                    <Accordion.Body>*/}
-            {/*                        <Button variant="primary" onClick={exportToExcel}>Export</Button>*/}
-            {/*                        <Card.Body>*/}
-            {/*                            <Card.Footer className="text-muted">Total Tickets Sold: {gruner2TotalTicketsSold} Total Sales: ${gruner2TotalTicketCost}</Card.Footer>*/}
-            {/*                        </Card.Body>*/}
-            {/*                        {Object.entries(ticketsData).map((group, index) => {*/}
-            {/*                            if (group[1].ticketInfo.venue === "Gruner Brothers Brewing - May 18th")*/}
-            {/*                                return (*/}
-            {/*                                    <Card key={`accord-${index}`} style={{width: '400px'}}>*/}
-            {/*                                        <Card.Title>Card Holder: {group[1].payer.name.given_name} {group[1].payer.name.surname} </Card.Title>*/}
-            {/*                                        <Card.Title>Number of Tickets: {group[1].ticketInfo.numberOfTickets}</Card.Title>*/}
-            {/*                                        <Card.Title>Total Cost: {group[1].ticketInfo.totalCost}</Card.Title>*/}
-            {/*                                        <Card.Body>*/}
-            {/*                                            <Card.Title>Guests:</Card.Title>*/}
-            {/*                                            <Card.Title>{Object.entries(group[1].ticketInfo.ticketObj).map((ticket, guestIndex) => {*/}
-
-            {/*                                                console.log(ticket)*/}
-            {/*                                                return (*/}
-            {/*                                                    <p key={guestIndex}>{ticket[1].name} {ticket[1].gf && (*/}
-            {/*                                                         <Badge bg="primary">Gluten Free</Badge>*/}
-            {/*                                                    )} {ticket[1].vegan &&  (*/}
-            {/*                                                         <Badge bg="success">Vegan</Badge>*/}
-            {/*                                                    )} </p>*/}
-            {/*                                                )*/}
-            {/*                                            })}</Card.Title>*/}
-
-            {/*                                        </Card.Body>*/}
-
-            {/*                                    </Card>*/}
-            {/*                                )})}*/}
-            {/*                    </Accordion.Body>*/}
-            {/*                </Accordion.Item>*/}
-            {/*    </Card>*/}
-            {/*</Accordion>*/}
-            <Accordion defaultActiveKey="0">
-                <Card>
-                    <Accordion.Item>
-                        <Accordion.Header>
-                            <Card.Title>Cowboy State Brewing</Card.Title>
-                        </Accordion.Header>
-                        <Accordion.Body>
-                            <Button variant="primary" onClick={exportToExcel}>Export</Button>
-                            <Card.Body>
-                                <Card.Footer className="text-muted">Total Tickets Sold: {CSBTotalTicketsSold} Total Sales: ${CSBTotalTicketCost}</Card.Footer>
-                            </Card.Body>
-                            {Object.entries(ticketsData).map((group, index) => {
-                                if (group[1].ticketInfo.venue === "Cowboy State Brewing")
-                                    return (
-                                        <Card key={`accord-${index}`} style={{width: '400px'}}>
-                                            <Card.Title>Card Holder: {group[1].payer.name.given_name} {group[1].payer.name.surname} </Card.Title>
-                                            <Card.Title>Number of Tickets: {group[1].ticketInfo.numberOfTickets}</Card.Title>
-                                            <Card.Title>Total Cost: {group[1].ticketInfo.totalCost}</Card.Title>
-                                            <Card.Body>
-                                                {/*<Card.Title>Guests:</Card.Title>*/}
-                                                {/*<Card.Title> {Object.entries(group[1].ticketInfo.ticketHolderNames).map((name, guestIndex) =>*/}
-                                                {/*{ return (*/}
-
-                                                {/*    <p key={guestIndex}>{guestIndex +1}: {name[1]}</p>*/}
-                                                {/*)*/}
-                                                {/*})}</Card.Title>*/}
-                                                {/*<Card.Title>{(() => {*/}
-                                                {/*    const glutenFreeCount = Object.values(group[1].ticketInfo.mealOptions)*/}
-                                                {/*        .filter(mealOption => mealOption).length;*/}
-                                                {/*    if (glutenFreeCount > 0) {*/}
-                                                {/*        return (*/}
-                                                {/*            <>*/}
-                                                {/*                Gluten free: {glutenFreeCount}*/}
-                                                {/*            </>*/}
-                                                {/*        )*/}
-                                                {/*    }*/}
-                                                {/*})()}</Card.Title>*/}
-                                            </Card.Body>
-
-                                        </Card>
-                                    )})}
-                        </Accordion.Body>
-                    </Accordion.Item>
-                </Card>
-            </Accordion>
+                        return (
+                        <Accordion key={`venue-${venueIndex}`} defaultActiveKey="0" style={{ marginBottom: '20px' }}>
+                            <Card>
+                                <Accordion.Item eventKey="0">
+                                    <Accordion.Header>
+                                        <Card.Title>{displayTitle}</Card.Title>
+                                    </Accordion.Header>
+                                    <Accordion.Body>
+                                        <Button variant="primary" onClick={() => exportToExcel(venueName)} style={{ marginBottom: '15px' }}>
+                                            Export
+                                        </Button>
+                                        <Card.Body>
+                                            <Card.Footer className="text-muted">
+                                                Total Tickets Sold: {data.totalTicketsSold} | Total Sales: ${data.totalCost.toFixed(2)}
+                                            </Card.Footer>
+                                        </Card.Body>
+                                        {data.tickets.map((group, index) => (
+                                            <Card key={`ticket-${venueIndex}-${index}`} style={{width: '100%', maxWidth: '600px', marginBottom: '10px'}}>
+                                                <Card.Body>
+                                                    <Card.Title>
+                                                        Card Holder: {group.payer?.name?.given_name} {group.payer?.name?.surname}
+                                                    </Card.Title>
+                                                    <Card.Text>
+                                                        Number of Tickets: {group.ticketInfo.numberOfTickets}
+                                                    </Card.Text>
+                                                    <Card.Text>
+                                                        Total Cost: ${group.ticketInfo.totalCost}
+                                                    </Card.Text>
+                                                    {group.ticketInfo.ticketObj && (
+                                                        <>
+                                                            <Card.Title style={{ fontSize: '1rem', marginTop: '10px' }}>Guests:</Card.Title>
+                                                            {Object.entries(group.ticketInfo.ticketObj).map((ticket, guestIndex) => (
+                                                                <p key={guestIndex}>
+                                                                    {ticket[1].name}
+                                                                    {ticket[1].gf && <Badge bg="primary" style={{ marginLeft: '5px' }}>Gluten Free</Badge>}
+                                                                    {ticket[1].vegan && <Badge bg="success" style={{ marginLeft: '5px' }}>Vegan</Badge>}
+                                                                </p>
+                                                            ))}
+                                                        </>
+                                                    )}
+                                                    {group.ticketInfo.specialInstructions && (
+                                                        <Card.Text style={{ marginTop: '10px', fontStyle: 'italic' }}>
+                                                            Special Instructions: {group.ticketInfo.specialInstructions}
+                                                        </Card.Text>
+                                                    )}
+                                                </Card.Body>
+                                            </Card>
+                                        ))}
+                                    </Accordion.Body>
+                                </Accordion.Item>
+                            </Card>
+                        </Accordion>
+                        );
+                    })
+            )}
         </div>
     );
 };

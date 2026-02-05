@@ -6,6 +6,7 @@ import "../../css/EventCards.css"
 
 const EventCards = () => {
     const [actors, setActors] = useState([]);
+    const [showName, setShowName] = useState('');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
@@ -21,6 +22,10 @@ const EventCards = () => {
 
                 if (nextShow) {
                     console.log('[Cards] Fetching actors for show ID:', nextShow.id);
+
+                    // Store show name
+                    setShowName(nextShow.title || '');
+
                     // Then get actors for that show
                     const actorsData = await getActorsByShow(nextShow.id);
                     console.log('[Cards] Received actors data:', actorsData);
@@ -39,6 +44,7 @@ const EventCards = () => {
                 } else {
                     console.log('[Cards] No show found, setting actors to empty array');
                     setActors([]);
+                    setShowName('');
                 }
 
                 setError(null);
@@ -89,6 +95,12 @@ const EventCards = () => {
             <div className="container">
                 <div className="row">
                     <div className="col">
+                        {/* Cast Introduction Box */}
+                        {showName && (
+                            <div className="cast-intro-box">
+                                <h3>Meet the cast for {showName}!</h3>
+                            </div>
+                        )}
             <Stack direction={'horizontal'} className="event-stack centered">
                 {actors.map((actor, index) => (
                     <div key={index} className="flip-card actor-card">

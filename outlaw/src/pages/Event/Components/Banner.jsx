@@ -9,7 +9,6 @@ import "../../css/Banner.css"
 const Banner = () => {
     const navigate = useNavigate();
     const [isImageLoaded, setIsImageLoaded] = useState(false);
-    const [isTextFaded, setIsTextFaded] = useState(false);
     const [poster, setPoster] = useState(defaultPoster);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -47,10 +46,6 @@ const Banner = () => {
 
     const onImageLoad = () => {
         setIsImageLoaded(true);
-
-        setTimeout(() => {
-            setIsTextFaded(true);
-        }, 900);  // After 900 milliseconds, the overlay text will fade
     };
 
     // Listen for 'O' key press
@@ -118,9 +113,6 @@ const Banner = () => {
                             className={`poster ${isImageLoaded ? 'poster-after-load' : 'poster-before-load'}`}
                             onLoad={onImageLoad}
                         />
-                        {!isTextFaded && (
-                            <div className="overlay-text">Presents...</div>
-                        )}
                     </div>
                 </div>
             </div>

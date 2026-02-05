@@ -6,14 +6,11 @@ import {ref, uploadBytes, getDownloadURL, deleteObject} from "firebase/storage";
 export const addTicketGroup = async ( ticketObject: any)  => {
     try {
         const collectionRef = collection(db, "mollyHoward");
-        addDoc(collectionRef, ticketObject).then((doc) => {
-            return doc.id
-        });
-
-    } catch {
-        //Todo: fix error message
-        // appState.alertMessage.value = "Problem adding Document";
-        // appState.alertSeverity.value = "error";
+        const docRef = await addDoc(collectionRef, ticketObject);
+        return docRef.id;
+    } catch (error) {
+        console.error("Error adding ticket group:", error);
+        throw error;
     }
 }
 
@@ -60,10 +57,17 @@ export const addVenue = async (venueData: any) => {
 export const updateVenue = async (venueId: string, venueData: any) => {
     try {
         const docRef = doc(db, "venues", venueId);
-        await updateDoc(docRef, {
-            ...venueData,
+        // Only update allowed venue fields to prevent data contamination
+        const allowedFields: any = {
             updatedAt: Timestamp.now()
-        });
+        };
+
+        if (venueData.name !== undefined) allowedFields.name = venueData.name;
+        if (venueData.address !== undefined) allowedFields.address = venueData.address;
+        if (venueData.website !== undefined) allowedFields.website = venueData.website;
+        if (venueData.logoUrl !== undefined) allowedFields.logoUrl = venueData.logoUrl;
+
+        await updateDoc(docRef, allowedFields);
     } catch (error) {
         console.error("Error updating venue:", error);
         throw error;

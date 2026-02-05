@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "deploy": "rimraf dist && rimraf src/services/firebase/dist && npm run build && mv dist src/services/firebase/ && cd src/services/firebase && firebase deploy",
+    "deploy:preview": "rimraf dist && rimraf src/services/firebase/dist && npm run build && mv dist src/services/firebase/ && cd src/services/firebase && firebase hosting:channel:deploy preview --expires 3d"
   },
   "dependencies": {
     "@paypal/react-paypal-js": "^8.1.4",

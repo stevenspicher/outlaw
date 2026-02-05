@@ -1,0 +1,344 @@
+/* Main Container */
+.upcoming-performances-container {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+/* Show Poster Banner */
+.show-poster-banner {
+    width: 100%;
+    max-width: 800px;
+    margin: 0 auto 30px;
+    text-align: center;
+}
+
+.poster-image {
+    width: 100%;
+    height: auto;
+    max-height: 400px;
+    object-fit: contain;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Scrolling Ticker */
+.ticker-wrapper {
+    width: 100%;
+    overflow: hidden;
+    background-color: #f8f9fa;
+    border-top: 2px solid #dee2e6;
+    border-bottom: 2px solid #dee2e6;
+    padding: 15px 0;
+    margin-bottom: 30px;
+}
+
+.ticker {
+    display: flex;
+    white-space: nowrap;
+    animation: scroll 30s linear infinite;
+}
+
+.ticker-item {
+    display: inline-block;
+    padding: 0 50px;
+    font-size: 1.1rem;
+    font-weight: 500;
+    color: #333;
+}
+
+@keyframes scroll {
+    0% {
+        transform: translateX(0);
+    }
+    100% {
+        transform: translateX(-50%);
+    }
+}
+
+
+/* Venue Grid */
+.venue-grid {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 60px;
+    flex-wrap: wrap;
+    margin: 40px 0;
+    padding: 20px 0;
+}
+
+.venue-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+    transition: transform 0.3s ease;
+}
+
+.venue-item:hover {
+    transform: scale(1.05);
+}
+
+/* Venue Logo Circle */
+.venue-logo-circle {
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    background-color: #fff;
+    border: 3px solid #dee2e6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.venue-logo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 15px;
+}
+
+.venue-logo-placeholder-circle {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #f8f9fa;
+    color: #6c757d;
+    font-size: 1rem;
+    font-weight: bold;
+    text-align: center;
+    padding: 10px;
+}
+
+/* Show Name */
+.venue-show-name {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #333;
+    text-align: center;
+    margin-top: 10px;
+}
+
+/* Venue Date */
+.venue-date {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #666;
+    text-align: center;
+}
+
+/* Modal Header Layout */
+.modal-header-row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+}
+
+.modal-header-row .modal-title {
+    flex: 1;
+}
+
+.header-buy-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.sold-out-text {
+    color: #dc3545;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+/* Modal Content Stack */
+.modal-content-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.modal-poster {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.detail-section h5 {
+    font-weight: 700;
+    color: #495057;
+    margin-bottom: 10px;
+    border-bottom: 2px solid #dee2e6;
+    padding-bottom: 5px;
+}
+
+.detail-section p {
+    margin: 5px 0;
+    line-height: 1.6;
+}
+
+.detail-section a {
+    color: #007bff;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.detail-section a:hover {
+    text-decoration: underline;
+}
+
+/* Venue Info Row */
+.venue-info-row-wrapper {
+    display: flex;
+}
+
+.venue-info-row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+}
+
+.venue-text {
+    flex: 0 1 auto;
+}
+
+.venue-text p {
+    margin: 0;
+}
+
+.venue-address {
+    color: #6c757d;
+    font-size: 0.9rem;
+    margin-top: 5px;
+}
+
+/* Disclaimer */
+.ticket-disclaimer {
+    background-color: #d1ecf1;
+    border: 1px solid #bee5eb;
+    border-radius: 8px;
+    padding: 20px;
+    margin: 30px 0;
+    text-align: center;
+}
+
+.ticket-disclaimer h3 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #0c5460;
+    margin: 0 0 15px 0;
+}
+
+.ticket-disclaimer p {
+    margin: 5px 0;
+    font-size: 1rem;
+    color: #0c5460;
+    font-weight: 500;
+}
+
+.ticket-disclaimer .contact-info {
+    font-size: 0.9rem;
+    margin-top: 10px;
+}
+
+.ticket-disclaimer a {
+    color: #0c5460;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.ticket-disclaimer a:hover {
+    text-decoration: underline;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .venue-grid {
+        gap: 40px;
+    }
+
+    .venue-logo-circle {
+        width: 140px;
+        height: 140px;
+    }
+
+    .venue-show-name {
+        font-size: 1.1rem;
+    }
+
+    .venue-date {
+        font-size: 0.9rem;
+    }
+
+    .ticket-disclaimer h3 {
+        font-size: 1.3rem;
+    }
+
+    .ticker-item {
+        font-size: 1rem;
+    }
+
+    .poster-image {
+        max-height: 300px;
+    }
+
+    .modal-header-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .header-buy-btn {
+        width: 100%;
+    }
+
+    .venue-info-row {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+
+}
+
+@media (max-width: 480px) {
+    .venue-grid {
+        gap: 30px;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .venue-logo-circle {
+        width: 120px;
+        height: 120px;
+    }
+
+    .venue-show-name {
+        font-size: 1rem;
+    }
+
+    .venue-date {
+        font-size: 0.85rem;
+    }
+
+    .detail-section h5 {
+        font-size: 0.9rem;
+    }
+
+    .detail-section p {
+        font-size: 0.85rem;
+    }
+
+    .ticket-disclaimer {
+        padding: 15px;
+    }
+
+    .ticket-disclaimer h3 {
+        font-size: 1.1rem;
+    }
+}

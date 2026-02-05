@@ -76,3 +76,27 @@
     justify-content: center;
     flex-wrap: wrap;
 }
+
+/* Cast Introduction Box */
+.cast-intro-box {
+    background-color: #d1ecf1;
+    border: 1px solid #bee5eb;
+    border-radius: 8px;
+    padding: 20px;
+    margin: 30px 0;
+    text-align: center;
+}
+
+.cast-intro-box h3 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #0c5460;
+    margin: 0;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .cast-intro-box h3 {
+        font-size: 1.3rem;
+    }
+}
